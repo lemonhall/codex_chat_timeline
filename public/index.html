@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codex Timeline</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="dot"></div>
+        <div>
+          <div class="title">Codex Timeline</div>
+          <div class="subtitle">Local sessions • horizontal review</div>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="q" class="input" placeholder="Search title/cwd…" />
+        <input id="date" class="input" placeholder="YYYY-MM-DD" />
+        <button id="refresh" class="btn">Refresh</button>
+      </div>
+    </header>
+
+    <main class="app">
+      <section class="days" aria-label="Days">
+        <div id="days" class="days-root"></div>
+      </section>
+
+      <aside id="drawer" class="drawer" aria-hidden="true">
+        <div class="drawer-head">
+          <div>
+            <div id="drawerTitle" class="drawer-title">Session</div>
+            <div id="drawerMeta" class="drawer-meta"></div>
+          </div>
+          <button id="close" class="btn btn-ghost">Close</button>
+        </div>
+        <div id="drawerBody" class="drawer-body"></div>
+      </aside>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

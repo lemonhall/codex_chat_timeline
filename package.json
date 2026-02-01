@@ -1,0 +1,14 @@
+{
+  "name": "codex-chat-timeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build:topics": "node scripts/build-topics.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
