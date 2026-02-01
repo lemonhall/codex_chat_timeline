@@ -10,17 +10,18 @@
     <header class="topbar">
       <div class="brand">
         <div class="dot"></div>
-        <div>
-          <div class="title">Codex Timeline</div>
-          <div class="subtitle">Local sessions • horizontal review</div>
+          <div>
+            <div class="title">Codex Timeline</div>
+            <div class="subtitle">Date -> Topics • Responses API index</div>
+          </div>
         </div>
-      </div>
-      <div class="controls">
-        <input id="q" class="input" placeholder="Search title/cwd…" />
-        <input id="date" class="input" placeholder="YYYY-MM-DD" />
-        <button id="refresh" class="btn">Refresh</button>
-      </div>
-    </header>
+        <div class="controls">
+          <input id="q" class="input" placeholder="Search title/cwd..." />
+          <input id="date" class="input" placeholder="YYYY-MM-DD" />
+          <button id="settingsBtn" class="btn btn-ghost">Settings</button>
+          <button id="refresh" class="btn">Refresh</button>
+        </div>
+      </header>
 
     <main class="app">
       <section class="days" aria-label="Days">
@@ -36,6 +37,69 @@
           <button id="close" class="btn btn-ghost">Close</button>
         </div>
         <div id="drawerBody" class="drawer-body"></div>
+      </aside>
+
+      <aside id="settings" class="settings" aria-hidden="true">
+        <div class="settings-head">
+          <div>
+            <div class="drawer-title">Gateway Settings</div>
+            <div id="cfgStatus" class="drawer-meta"></div>
+          </div>
+          <button id="settingsClose" class="btn btn-ghost">Close</button>
+        </div>
+        <div class="settings-body">
+          <div class="field">
+            <div class="label">API keys</div>
+            <input
+              id="apiKeys"
+              class="input"
+              type="password"
+              autocomplete="off"
+              placeholder="sk-... (comma-separated)"
+            />
+            <div id="apiKeysHint" class="hint"></div>
+          </div>
+
+          <div class="field">
+            <div class="label">Base URL</div>
+            <input id="baseUrl" class="input" placeholder="https://www.right.codes/codex" />
+            <div class="hint">Preview: <span id="previewUrl" class="mono"></span></div>
+          </div>
+
+          <div class="field">
+            <div class="label">Model</div>
+            <input id="model" class="input" list="modelList" placeholder="gpt-5.2-codex" />
+            <datalist id="modelList">
+              <option value="gpt-5.2"></option>
+              <option value="gpt-5.2-codex"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <div class="label">Timeout (ms)</div>
+            <input id="timeoutMs" class="input" placeholder="60000" />
+          </div>
+
+          <div class="row">
+            <button id="saveCfg" class="btn">Save</button>
+            <button id="testCfg" class="btn btn-ghost">Test</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <button id="buildIndex" class="btn">Build / Update Index</button>
+            <button id="forceIndex" class="btn btn-ghost">Force Rebuild</button>
+          </div>
+
+          <div class="field">
+            <div class="label">Progress</div>
+            <div class="progress">
+              <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div id="buildStatus" class="hint"></div>
+          </div>
+        </div>
       </aside>
     </main>
 

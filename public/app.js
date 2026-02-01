@@ -31,9 +31,23 @@ function el(tag, attrs = {}, children = []) {
 }
 
 async function api(path) {
-  const res = await fetch(path, { headers: { 'accept': 'application/json' } });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  return res.json();
+  return apiEx(path);
+}
+
+async function apiEx(path, { method = 'GET', body = null } = {}) {
+  const headers = { accept: 'application/json' };
+  const init = { method, headers };
+  if (body !== null) {
+    headers['content-type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, init);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = data && typeof data.message === 'string' ? data.message : `${res.status} ${res.statusText}`;
+    throw new Error(msg);
+  }
+  return data;
 }
 
 const daysRoot = document.getElementById('days');
@@ -46,9 +60,82 @@ const q = document.getElementById('q');
 const date = document.getElementById('date');
 
 document.getElementById('refresh').addEventListener('click', () => load());
+
+// Settings UI
+const settings = document.getElementById('settings');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsClose = document.getElementById('settingsClose');
+const cfgStatus = document.getElementById('cfgStatus');
+const apiKeys = document.getElementById('apiKeys');
+const apiKeysHint = document.getElementById('apiKeysHint');
+const baseUrl = document.getElementById('baseUrl');
+const previewUrl = document.getElementById('previewUrl');
+const model = document.getElementById('model');
+const timeoutMs = document.getElementById('timeoutMs');
+const saveCfg = document.getElementById('saveCfg');
+const testCfg = document.getElementById('testCfg');
+const buildIndex = document.getElementById('buildIndex');
+const forceIndex = document.getElementById('forceIndex');
+const progressFill = document.getElementById('progressFill');
+const buildStatus = document.getElementById('buildStatus');
+
+let statusPollTimer = null;
+let lastBuildStatus = null;
 document.getElementById('close').addEventListener('click', () => closeDrawer());
 drawer.addEventListener('click', (e) => {
   if (e.target === drawer) closeDrawer();
+});
+
+settingsBtn.addEventListener('click', () => openSettings());
+settingsClose.addEventListener('click', () => closeSettings());
+settings.addEventListener('click', (e) => {
+  if (e.target === settings) closeSettings();
+});
+
+baseUrl.addEventListener('input', () => updatePreview());
+
+saveCfg.addEventListener('click', async () => {
+  try {
+    await apiEx('/api/config', {
+      method: 'POST',
+      body: {
+        apiKeys: apiKeys.value,
+        baseUrl: baseUrl.value,
+        model: model.value,
+        timeoutMs: timeoutMs.value ? Number(timeoutMs.value) : undefined
+      }
+    });
+    apiKeys.value = '';
+    await refreshSettings();
+  } catch (err) {
+    apiKeysHint.textContent = `Save failed: ${String(err && err.message ? err.message : err)}`;
+  }
+});
+
+testCfg.addEventListener('click', async () => {
+  apiKeysHint.textContent = '';
+  try {
+    const r = await apiEx('/api/config/test', {
+      method: 'POST',
+      body: {
+        apiKeys: apiKeys.value,
+        baseUrl: baseUrl.value,
+        model: model.value,
+        timeoutMs: timeoutMs.value ? Number(timeoutMs.value) : undefined
+      }
+    });
+    apiKeysHint.textContent = `Test OK (${r.latencyMs}ms): ${r.outputText}`;
+  } catch (err) {
+    apiKeysHint.textContent = `Test failed: ${String(err && err.message ? err.message : err)}`;
+  }
+});
+
+buildIndex.addEventListener('click', async () => {
+  await startBuild(false);
+});
+
+forceIndex.addEventListener('click', async () => {
+  await startBuild(true);
 });
 
 function openDrawer() {
@@ -60,6 +147,120 @@ function closeDrawer() {
   drawerTitle.textContent = '';
   drawerMeta.textContent = '';
   drawerBody.textContent = '';
+}
+
+function openSettings() {
+  settings.setAttribute('aria-hidden', 'false');
+  refreshSettings().catch(() => {});
+}
+
+function closeSettings() {
+  settings.setAttribute('aria-hidden', 'true');
+}
+
+function normalizeBaseUrlClient(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/\/+$/, '');
+  s = s.replace(/\/v1$/i, '');
+  s = s.replace(/\/+$/, '');
+  return s;
+}
+
+function updatePreview() {
+  const normalized = normalizeBaseUrlClient(baseUrl.value);
+  previewUrl.textContent = normalized ? `${normalized}/v1/responses` : '';
+}
+
+function pct(n) {
+  const x = Math.max(0, Math.min(100, Math.round(n)));
+  return `${x}%`;
+}
+
+async function refreshSettings() {
+  const cfg = await api('/api/config');
+  const openai = cfg.openai || {};
+  baseUrl.value = openai.baseUrl || '';
+  model.value = openai.model || '';
+  timeoutMs.value = openai.timeoutMs != null ? String(openai.timeoutMs) : '';
+
+  if (openai.hasKey) {
+    apiKeysHint.textContent = `Configured keys: ${(openai.keysMasked || []).join(', ')}`;
+  } else {
+    apiKeysHint.textContent = 'No API key configured yet.';
+  }
+
+  updatePreview();
+  await refreshIndexStatus();
+}
+
+async function refreshIndexStatus() {
+  const s = await api('/api/index/status');
+  const idx = s.index || {};
+  const build = s.build || {};
+  const openai = s.openai || {};
+
+  cfgStatus.textContent = [
+    openai.responsesURL ? `responses=${openai.responsesURL}` : null,
+    openai.model ? `model=${openai.model}` : null,
+    idx.needsIndex ? 'index=missing' : idx.generatedAt ? `index=${idx.generatedAt}` : 'index=ready',
+    build.status ? `build=${build.status}` : null
+  ]
+    .filter(Boolean)
+    .join('  ');
+
+  const total = build.totalFiles || 0;
+  const done = (build.processedFiles || 0) + (build.skippedFiles || 0) + (build.errorFiles || 0);
+  const percent = total ? (done / total) * 100 : 0;
+  progressFill.style.width = pct(percent);
+
+  if (build.status === 'running') {
+    buildStatus.textContent = `${build.message || 'Running'}  ${done}/${total}  ` +
+      `processed=${build.processedFiles || 0} skipped=${build.skippedFiles || 0} errors=${build.errorFiles || 0}` +
+      (build.currentFile ? `\n${build.currentFile}` : '');
+  } else if (build.status === 'error') {
+    buildStatus.textContent = `Build failed: ${build.lastError || ''}`;
+  } else if (build.status === 'done') {
+    buildStatus.textContent = 'Build complete.';
+  } else {
+    buildStatus.textContent = idx.needsIndex ? 'Index not built yet.' : 'Index ready.';
+  }
+
+  // Refresh topics when a build completes.
+  if (lastBuildStatus === 'running' && build.status === 'done') {
+    load().catch(() => {});
+  }
+  lastBuildStatus = build.status || null;
+
+  if (build.status === 'running') startPolling();
+  else stopPolling();
+}
+
+function startPolling() {
+  if (statusPollTimer) return;
+  statusPollTimer = setInterval(() => {
+    refreshIndexStatus().catch(() => {});
+  }, 800);
+}
+
+function stopPolling() {
+  if (!statusPollTimer) return;
+  clearInterval(statusPollTimer);
+  statusPollTimer = null;
+}
+
+async function startBuild(force) {
+  buildStatus.textContent = 'Starting...';
+  try {
+    await apiEx('/api/index/build', { method: 'POST', body: { force } });
+    startPolling();
+    // Poll once immediately.
+    await refreshIndexStatus();
+    // Reload topics after a short delay; ongoing polling will keep updating.
+    setTimeout(() => load().catch(() => {}), 1200);
+  } catch (err) {
+    buildStatus.textContent = `Start failed: ${String(err && err.message ? err.message : err)}`;
+  }
 }
 
 function buildTopicCard(t) {
@@ -81,7 +282,7 @@ function buildTopicCard(t) {
       el('div', { class: 'pin' }),
       el('div', { class: 'card-meta' }, [
         el('span', { class: 'badge' }, [badgeText]),
-        el('span', {}, [rightBadge ? `…${rightBadge}` : ''])
+        el('span', {}, [rightBadge ? `...${rightBadge}` : ''])
       ]),
       el('div', { class: 'card-title' }, [t.title || t.id]),
       el('div', { class: 'card-sub' }, [t.summary || t.sessionRelPath || ''])
@@ -147,7 +348,7 @@ function renderItem(item) {
 
 async function showTopic(id) {
   openDrawer();
-  drawerTitle.textContent = 'Loading…';
+  drawerTitle.textContent = 'Loading...';
   drawerMeta.textContent = '';
   drawerBody.textContent = '';
 
@@ -188,8 +389,23 @@ async function load() {
   if (dv) qs.set('date', dv);
   qs.set('limit', '800');
   const data = await api(`/api/topics?${qs.toString()}`);
+
+  if (data.needsIndex) {
+    daysRoot.textContent = '';
+    daysRoot.appendChild(
+      el('div', { class: 'mono' }, [
+        'Topics index not built. Click Settings -> configure gateway -> Build Index.'
+      ])
+    );
+    return;
+  }
+
   renderDays(data.days || []);
 }
+
+refreshSettings().catch(() => {
+  cfgStatus.textContent = 'Failed to load config.';
+});
 
 load().catch((err) => {
   daysRoot.textContent = `Failed to load: ${String(err && err.message ? err.message : err)}`;
