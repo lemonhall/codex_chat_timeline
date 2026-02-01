@@ -1,0 +1,195 @@
+{
+  "version": 2,
+  "generatedAt": "2026-02-01T14:06:03.279Z",
+  "sessionsDir": "/mnt/e/development/codex_chat_timeline/test/fixtures",
+  "backend": "openai",
+  "gateway": {
+    "baseUrl": "http://127.0.0.1:45011",
+    "responsesUrl": "http://127.0.0.1:45011/v1/responses"
+  },
+  "model": "gpt-5.2",
+  "counts": {
+    "days": 2,
+    "topics": 4,
+    "sessions": 2,
+    "processedFiles": 0,
+    "skippedFiles": 2,
+    "errorFiles": 0
+  },
+  "files": {
+    "2026/02/01/multi-topic-cross-day.jsonl": {
+      "relPath": "2026/02/01/multi-topic-cross-day.jsonl",
+      "fileName": "multi-topic-cross-day.jsonl",
+      "sessionId": "11111111-1111-1111-1111-111111111111",
+      "startTime": "2026-02-01T23:59:30.000Z",
+      "mtimeMs": 1769949988444.6594,
+      "size": 1689,
+      "processedAt": "2026-02-01T14:06:03.225Z",
+      "model": "gpt-5.2",
+      "topics": [
+        {
+          "id": "670dbe015158acf8",
+          "date": "2026-02-01",
+          "title": "Topic One: parse sessions",
+          "summary": "Topic One: parse sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 1,
+          "endItemIndex": 4,
+          "startTs": "2026-02-01T23:59:50.000Z",
+          "endTs": "2026-02-01T23:59:59.000Z"
+        },
+        {
+          "id": "02a72e9ff0546e60",
+          "date": "2026-02-02",
+          "title": "Topic One: parse sessions",
+          "summary": "Topic One: parse sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 5,
+          "endItemIndex": 5,
+          "startTs": "2026-02-02T00:00:10.000Z",
+          "endTs": "2026-02-02T00:00:10.000Z"
+        },
+        {
+          "id": "8608f853aac40482",
+          "date": "2026-02-02",
+          "title": "Topic Two: date -> topics UI",
+          "summary": "Topic Two: date -> topics UI",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 1,
+          "startItemIndex": 6,
+          "endItemIndex": 7,
+          "startTs": "2026-02-02T00:05:00.000Z",
+          "endTs": "2026-02-02T00:05:10.000Z"
+        }
+      ]
+    },
+    "2026/02/01/sample.jsonl": {
+      "relPath": "2026/02/01/sample.jsonl",
+      "fileName": "sample.jsonl",
+      "sessionId": "00000000-0000-0000-0000-000000000000",
+      "startTime": "2026-02-01T03:00:00.000Z",
+      "mtimeMs": 1769948855959.235,
+      "size": 1201,
+      "processedAt": "2026-02-01T14:06:03.235Z",
+      "model": "gpt-5.2",
+      "topics": [
+        {
+          "id": "224d18452c6893cd",
+          "date": "2026-02-01",
+          "title": "Build a timeline UI for codex sessions",
+          "summary": "Build a timeline UI for codex sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "00000000-0000-0000-0000-000000000000",
+          "sessionRelPath": "2026/02/01/sample.jsonl",
+          "sessionFileName": "sample.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 1,
+          "endItemIndex": 4,
+          "startTs": "2026-02-01T03:00:02.000Z",
+          "endTs": "2026-02-01T03:00:05.000Z"
+        }
+      ]
+    }
+  },
+  "days": [
+    {
+      "date": "2026-02-01",
+      "count": 2,
+      "topics": [
+        {
+          "id": "224d18452c6893cd",
+          "date": "2026-02-01",
+          "title": "Build a timeline UI for codex sessions",
+          "summary": "Build a timeline UI for codex sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "00000000-0000-0000-0000-000000000000",
+          "sessionRelPath": "2026/02/01/sample.jsonl",
+          "sessionFileName": "sample.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 1,
+          "endItemIndex": 4,
+          "startTs": "2026-02-01T03:00:02.000Z",
+          "endTs": "2026-02-01T03:00:05.000Z"
+        },
+        {
+          "id": "670dbe015158acf8",
+          "date": "2026-02-01",
+          "title": "Topic One: parse sessions",
+          "summary": "Topic One: parse sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 1,
+          "endItemIndex": 4,
+          "startTs": "2026-02-01T23:59:50.000Z",
+          "endTs": "2026-02-01T23:59:59.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-02-02",
+      "count": 2,
+      "topics": [
+        {
+          "id": "02a72e9ff0546e60",
+          "date": "2026-02-02",
+          "title": "Topic One: parse sessions",
+          "summary": "Topic One: parse sessions",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 0,
+          "startItemIndex": 5,
+          "endItemIndex": 5,
+          "startTs": "2026-02-02T00:00:10.000Z",
+          "endTs": "2026-02-02T00:00:10.000Z"
+        },
+        {
+          "id": "8608f853aac40482",
+          "date": "2026-02-02",
+          "title": "Topic Two: date -> topics UI",
+          "summary": "Topic Two: date -> topics UI",
+          "tags": [],
+          "source": "openai",
+          "model": "gpt-5.2",
+          "sessionId": "11111111-1111-1111-1111-111111111111",
+          "sessionRelPath": "2026/02/01/multi-topic-cross-day.jsonl",
+          "sessionFileName": "multi-topic-cross-day.jsonl",
+          "segmentIndex": 1,
+          "startItemIndex": 6,
+          "endItemIndex": 7,
+          "startTs": "2026-02-02T00:05:00.000Z",
+          "endTs": "2026-02-02T00:05:10.000Z"
+        }
+      ]
+    }
+  ]
+}

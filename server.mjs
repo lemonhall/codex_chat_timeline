@@ -67,6 +67,9 @@ function normalizeOpenAIBaseUrl(raw) {
 
   // Drop trailing slashes.
   let out = s.replace(/\/+$/, '');
+  // Drop a trailing /v1/responses or /responses (common copy/paste mistake).
+  out = out.replace(/\/v1\/responses$/i, '');
+  out = out.replace(/\/responses$/i, '');
   // Drop a trailing /v1 (common misconfiguration).
   out = out.replace(/\/v1$/i, '');
   // Drop trailing slashes again after removing /v1.
@@ -127,7 +130,95 @@ function createOpenAIClient(cfg) {
   const baseURL = getOpenAIRequestBaseURL(cfg);
   if (!apiKey) throw new Error('Missing OPENAI_API_KEY / OPENAI_API_KEYS');
   if (!baseURL) throw new Error('Missing OPENAI_BASE_URL');
-  return new OpenAI({ apiKey, baseURL, timeout: cfg.timeoutMs });
+
+  // Some third-party gateways/WAFs reject the OpenAI SDK's extra telemetry headers.
+  // Strip them to maximize compatibility.
+  const wrappedFetch = async (url, init = {}) => {
+    const headers = new Headers(init.headers || undefined);
+    for (const key of [...headers.keys()]) {
+      const lower = key.toLowerCase();
+      if (lower.startsWith('x-stainless-')) headers.delete(key);
+      if (lower === 'user-agent') headers.delete(key);
+    }
+    // Ensure these are present in a simple form.
+    if (!headers.has('accept')) headers.set('accept', 'application/json');
+    init.headers = headers;
+    return fetch(url, init);
+  };
+
+  return new OpenAI({ apiKey, baseURL, timeout: cfg.timeoutMs, maxRetries: 0, fetch: wrappedFetch });
+}
+
+async function responsesCreateTextStream(client, params) {
+  // Some gateways always return SSE, even when stream=false.
+  // Force stream=true and reconstruct output text.
+  const stream = await client.responses.create({ ...params, stream: true });
+
+  let text = '';
+  let finalResponse = null;
+
+  for await (const ev of stream) {
+    if (ev?.type === 'response.output_text.delta' && typeof ev.delta === 'string') {
+      text += ev.delta;
+      continue;
+    }
+
+    if (ev?.type === 'response.completed') {
+      finalResponse = ev.response || null;
+      continue;
+    }
+
+    if (ev?.type === 'response.failed') {
+      const msg = ev?.response?.error?.message || 'response.failed';
+      throw new Error(msg);
+    }
+  }
+
+  if (!text && finalResponse && typeof finalResponse.output_text === 'string') {
+    text = finalResponse.output_text;
+  }
+
+  return { text, finalResponse };
+}
+
+async function rawResponsesProbe({ cfg, model, input }) {
+  const apiKey = pickApiKey(cfg.keys);
+  const base = normalizeOpenAIBaseUrl(cfg.baseUrl);
+  if (!apiKey || !base) return null;
+
+  const url = `${base}/v1/responses`;
+  const controller = new AbortController();
+  const t = setTimeout(() => controller.abort(), cfg.timeoutMs || 60_000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({ model, input }),
+      signal: controller.signal
+    });
+
+    const textBody = await res.text().catch(() => '');
+    return {
+      url,
+      status: res.status,
+      ok: res.ok,
+      bodySnippet: truncateText(redactSecrets(textBody), 1200)
+    };
+  } catch (err) {
+    return {
+      url,
+      ok: false,
+      status: null,
+      bodySnippet: null,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 const cache = {
@@ -931,15 +1022,16 @@ async function classifySegmentsWithOpenAI({ cfg, segments, items }) {
 
   const maxOutput = Math.min(2400, Math.max(400, segmentPayload.length * 180));
   const client = createOpenAIClient(cfg);
-  const resp = await client.responses.create({
+  const { text } = await responsesCreateTextStream(client, {
     model: cfg.model,
-    input,
-    instructions,
+    input: [
+      { role: 'system', content: instructions },
+      { role: 'user', content: input }
+    ],
     temperature: 0.2,
     max_output_tokens: maxOutput
   });
 
-  const text = extractResponseText(resp);
   const parsed = extractJsonValue(text);
   const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.topics) ? parsed.topics : null;
   if (!Array.isArray(arr)) throw new Error('Model output is not JSON array');
@@ -1370,22 +1462,47 @@ const server = http.createServer(async (req, res) => {
         timeoutMs: Math.max(1_000, Number(body.timeoutMs || cfg.timeoutMs || 60_000))
       };
 
-      const client = createOpenAIClient(override);
-      const t0 = Date.now();
-      const resp = await client.responses.create({
-        model: override.model,
-        input: 'Reply with exactly: ok',
-        max_output_tokens: 8,
-        temperature: 0
-      });
-      const outputText = extractResponseText(resp).trim();
-      return json(res, 200, {
-        ok: true,
-        latencyMs: Date.now() - t0,
+      const diag = {
+        baseUrl: override.baseUrl,
+        baseURLv1: getOpenAIRequestBaseURL(override),
         responsesURL: getResponsesPreviewURL(override),
         model: override.model,
-        outputText
-      });
+        hasKey: override.keys.length > 0,
+        keyMasked: override.keys[0] ? maskSecret(override.keys[0]) : ''
+      };
+
+      const t0 = Date.now();
+      try {
+        const client = createOpenAIClient(override);
+        const { text } = await responsesCreateTextStream(client, {
+          model: override.model,
+          input: [{ role: 'user', content: 'Reply with exactly: ok' }],
+          max_output_tokens: 16,
+          temperature: 0
+        });
+
+        const outputText = String(text || '').trim();
+        return json(res, 200, {
+          ok: true,
+          latencyMs: Date.now() - t0,
+          ...diag,
+          outputText
+        });
+      } catch (err) {
+        const probe = await rawResponsesProbe({
+          cfg: override,
+          model: override.model,
+          input: [{ role: 'user', content: 'ok' }]
+        });
+
+        return json(res, 200, {
+          ok: false,
+          latencyMs: Date.now() - t0,
+          ...diag,
+          error: err instanceof Error ? err.message : String(err),
+          probe
+        });
+      }
     }
 
     if (url.pathname === '/api/index/status' && req.method === 'GET') {
@@ -1596,6 +1713,7 @@ export {
   getOpenAIConfigFromEnv,
   getOpenAIRequestBaseURL,
   getResponsesPreviewURL,
+  responsesCreateTextStream,
   extractMessageText,
   looksLikeHarnessOrMetaText,
   stripForTitle,

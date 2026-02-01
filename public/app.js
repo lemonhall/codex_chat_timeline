@@ -124,7 +124,21 @@ testCfg.addEventListener('click', async () => {
         timeoutMs: timeoutMs.value ? Number(timeoutMs.value) : undefined
       }
     });
-    apiKeysHint.textContent = `Test OK (${r.latencyMs}ms): ${r.outputText}`;
+
+    if (r.ok) {
+      apiKeysHint.textContent = `Test OK (${r.latencyMs}ms): ${r.outputText}`;
+      return;
+    }
+
+    const probe = r.probe;
+    const probeLine = probe
+      ? `Probe: ${probe.status ?? 'ERR'} ${probe.url || ''} ${probe.bodySnippet ? `\n${probe.bodySnippet}` : ''}`
+      : '';
+
+    apiKeysHint.textContent =
+      `Test failed: ${r.error || 'unknown error'}\n` +
+      `responsesURL: ${r.responsesURL || ''}\n` +
+      probeLine;
   } catch (err) {
     apiKeysHint.textContent = `Test failed: ${String(err && err.message ? err.message : err)}`;
   }
@@ -162,6 +176,8 @@ function normalizeBaseUrlClient(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
   s = s.replace(/\/+$/, '');
+  s = s.replace(/\/v1\/responses$/i, '');
+  s = s.replace(/\/responses$/i, '');
   s = s.replace(/\/v1$/i, '');
   s = s.replace(/\/+$/, '');
   return s;
