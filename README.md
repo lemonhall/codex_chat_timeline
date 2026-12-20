@@ -90,3 +90,7 @@ CODEX_SESSIONS_DIR="$HOME/.codex/sessions" PORT=5180 npm run dev
 - Topic segmentation rule (default): start a new topic at each non-harness `user` message.
 - Cross-day sessions: topic segments are split into per-day parts so you can browse `date -> topics` accurately.
 - The UI intentionally ignores most debug/harness events and focuses on `message` + tool call/output.
+
+---
+
+> **License notice (2026-12-20):** this repository is licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** — see [LICENSE](LICENSE). It supersedes earlier license statements in this README. Third-party components keep their original licenses. Upstream license: https://github.com/the-shop/mitnc
